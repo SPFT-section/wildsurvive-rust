@@ -30,11 +30,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         id: android
         with:
-          packages: |
-            platform-tools
-            platforms;android-34
-            build-tools;34.0.0
-            ndk;26.1.10909125
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;26.1.10909125"
 
       - uses: taiki-e/install-action@v2
         with:
