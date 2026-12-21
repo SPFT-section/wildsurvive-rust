@@ -1129,7 +1129,7 @@ mod tests {
         inv.add(ItemId::Stone, 10);
         assert_eq!(inv.weight(), 7.0);
         let mut equip = Equipment::default();
-        inv.add(ItemId::Wood, 1);
+        inv.add(ItemId::Wood, 2);
         let mut msg = Message::default();
         inv.add(ItemId::Leaves, 4);
         assert!(craft(RecipeId::Backpack, &mut inv, &mut equip, &mut msg));
