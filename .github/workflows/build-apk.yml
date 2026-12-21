@@ -1,0 +1,65 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        id: android
+        with:
+          packages: |
+            platform-tools
+            platforms;android-34
+            build-tools;34.0.0
+            ndk;26.1.10909125
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-apk
+
+      - name: Build release APK (arm64)
+        env:
+          ANDROID_NDK_HOME: ${{ steps.android.outputs.android-sdk-path }}/ndk/26.1.10909125
+          ANDROID_SDK_ROOT: ${{ steps.android.outputs.android-sdk-path }}
+        run: cargo apk build --lib --release
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          find target -name '*.apk' -exec cp {} dist/ \;
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wildsurvive-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publish release APK (tag only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk

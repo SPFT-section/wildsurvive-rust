@@ -1,0 +1,34 @@
+[package]
+name = "wildsurvive"
+version = "0.1.0"
+edition = "2021"
+description = "WildSurvive 3D — mobile forest survival game (Rust/Bevy)"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "wildsurvive"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "wildsurvive-desktop"
+path = "src/main.rs"
+
+[dependencies]
+bevy = "0.14.2"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[package.metadata.android]
+package = "org.wildsurvive.game"
+apk_name = "wildsurvive"
+assets = "assets"
+resources = "android-res"
+strip = "strip"
+build_targets = ["aarch64-linux-android"]
+
+[package.metadata.android.sdk]
+target_sdk_version = 34
+
+[package.metadata.android.application]
+icon = "@mipmap/ic_launcher"
+label = "WildSurvive 3D"
