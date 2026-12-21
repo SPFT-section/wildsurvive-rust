@@ -38,8 +38,7 @@ jobs:
 
       - name: Build release APK (arm64)
         env:
-          ANDROID_NDK_HOME: ${{ steps.android.outputs.android-sdk-path }}/ndk/26.1.10909125
-          ANDROID_SDK_ROOT: ${{ steps.android.outputs.android-sdk-path }}
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/26.1.10909125
         run: cargo apk build --lib --release
 
       - name: Collect APK
