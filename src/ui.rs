@@ -147,10 +147,10 @@ pub fn setup_ui(mut commands: Commands) {
         .spawn((
             NodeBundle {
                 style: abs_fill(),
+                visibility: Visibility::Hidden,
                 ..default()
             },
             HudRoot,
-            Visibility::Hidden,
         ))
         .with_children(|p| {
             p.spawn((
@@ -262,10 +262,10 @@ pub fn setup_ui(mut commands: Commands) {
                     ..abs_fill()
                 },
                 background_color: BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.72)),
+                visibility: Visibility::Hidden,
                 ..default()
             },
             PauseRoot,
-            Visibility::Hidden,
         ))
         .with_children(|p| {
             p.spawn(text_bundle("⏸ หยุดเกม", 34.0, Color::WHITE, JustifyText::Center));
@@ -285,10 +285,10 @@ pub fn setup_ui(mut commands: Commands) {
                     ..abs_fill()
                 },
                 background_color: BackgroundColor(Color::srgba(0.09, 0.0, 0.0, 0.78)),
+                visibility: Visibility::Hidden,
                 ..default()
             },
             GameOverRoot,
-            Visibility::Hidden,
         ))
         .with_children(|p| {
             p.spawn(text_bundle("💀 คุณไม่รอดในป่า", 36.0, Color::srgb(1.0, 0.55, 0.45), JustifyText::Center));
@@ -314,20 +314,20 @@ pub fn setup_ui(mut commands: Commands) {
                 ..default()
             },
             background_color: BackgroundColor(Color::srgba(0.03, 0.06, 0.04, 0.92)),
+            visibility: Visibility::Hidden,
             ..default()
         },
         PanelRoot,
-        Visibility::Hidden,
     ));
 }
 
 pub fn screen_sync(
     screen: Res<GameScreen>,
     mut menu: Query<&mut Visibility, (With<MenuRoot>, Without<HudRoot>, Without<PauseRoot>, Without<GameOverRoot>, Without<PanelRoot>)>,
-    mut hud: Query<&mut Visibility, (With<HudRoot>, Without<MenuRoot>)>,
-    mut pause: Query<&mut Visibility, (With<PauseRoot>, Without<HudRoot>, Without<MenuRoot>)>,
-    mut over: Query<&mut Visibility, (With<GameOverRoot>, Without<HudRoot>, Without<MenuRoot>)>,
-    mut panel: Query<&mut Visibility, (With<PanelRoot>, Without<HudRoot>, Without<MenuRoot>)>,
+    mut hud: Query<&mut Visibility, (With<HudRoot>, Without<MenuRoot>, Without<PauseRoot>, Without<GameOverRoot>, Without<PanelRoot>)>,
+    mut pause: Query<&mut Visibility, (With<PauseRoot>, Without<MenuRoot>, Without<HudRoot>, Without<GameOverRoot>, Without<PanelRoot>)>,
+    mut over: Query<&mut Visibility, (With<GameOverRoot>, Without<MenuRoot>, Without<HudRoot>, Without<PauseRoot>, Without<PanelRoot>)>,
+    mut panel: Query<&mut Visibility, (With<PanelRoot>, Without<MenuRoot>, Without<HudRoot>, Without<PauseRoot>, Without<GameOverRoot>)>,
 ) {
     if let Ok(mut v) = menu.get_single_mut() {
         *v = if screen.mode == Mode::Menu { Visibility::Visible } else { Visibility::Hidden };
@@ -508,12 +508,10 @@ pub fn hud_update_system(
     msg: Res<Message>,
     day: Res<DayCycle>,
     weather: Res<Weather>,
-    mut stats_text: Query<&mut Text, With<HudStatsText>>,
-    mut msg_text: Query<&mut Text, With<HudMsgText>>,
-    mut over_text: Query<&mut Text, With<GameOverText>>,
+    mut texts: ParamSet<'_, '_, (Query<&mut Text, With<HudStatsText>>, Query<&mut Text, With<HudMsgText>>, Query<&mut Text, With<GameOverText>>) >,
 ) {
     let weather_str = if weather.raining { "🌧 ฝนตก" } else if day.is_day() { "☀️ กลางวัน" } else { "🌙 กลางคืน" };
-    if let Ok(mut t) = stats_text.get_single_mut() {
+    if let Ok(mut t) = texts.p0().get_single_mut() {
         if let Some(s) = t.sections.first_mut() {
             s.value = format!(
                 "❤️ {:.0} | 🍗 {:.0} | 💧 {:.0} | ⚡ {:.0}\n🎒 {:.1}/{:.0}กก. | 📅 วันที่ {} | {} {}",
@@ -532,7 +530,7 @@ pub fn hud_update_system(
             );
         }
     }
-    if let Ok(mut t) = msg_text.get_single_mut() {
+    if let Ok(mut t) = texts.p1().get_single_mut() {
         if let Some(s) = t.sections.first_mut() {
             s.value = if msg.t > 0.0 && screen.mode == Mode::Playing {
                 msg.text.clone()
@@ -541,7 +539,7 @@ pub fn hud_update_system(
             };
         }
     }
-    if let Ok(mut t) = over_text.get_single_mut() {
+    if let Ok(mut t) = texts.p2().get_single_mut() {
         if let Some(s) = t.sections.first_mut() {
             s.value = format!("เอาชีวิตรอดมาได้ {} วัน", day.day);
         }
@@ -573,7 +571,7 @@ pub fn button_handler(
     mut player_tf: Query<&mut Transform, With<PlayerMarker>>,
     structures: Query<Entity, With<Structure>>,
     lights: Query<Entity, With<CampfireLight>>,
-    mut animals: Query<(&mut Animal, &mut Transform)>,
+    mut animals: Query<(&mut Animal, &mut Transform), Without<PlayerMarker>>,
     mut stumps: Query<&mut Stump>,
 ) {
     let player_pos = player_tf.get_single().map(|t| t.translation).unwrap_or(Vec3::ZERO);

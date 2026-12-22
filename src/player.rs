@@ -389,6 +389,7 @@ pub fn setup_player(mut commands: Commands, assets: Res<SharedAssets>) {
                     .with_rotation(Quat::from_euler(EulerRot::XYZ, -0.35, 0.25, -0.35)),
                 ToolView { kind },
                 Visibility::Hidden,
+                GlobalTransform::default(),
             ))
             .id();
         holders.push(holder);
@@ -762,8 +763,7 @@ pub fn combat_system(
     mut msg: ResMut<Message>,
     mut colliders: ResMut<Colliders>,
     mut rng: ResMut<Rng>,
-    player: Query<&Transform, With<PlayerMarker>>,
-    mut animals: Query<(Entity, &mut Transform, &mut Animal)>,
+    mut queries: ParamSet<'_, '_, (Query<&Transform, With<PlayerMarker>>, Query<(Entity, &mut Transform, &mut Animal)>)>,
     mut trees_q: Query<(Entity, &mut TreePart)>,
     mut rocks_q: Query<(Entity, &mut RockPart)>,
 ) {
@@ -774,8 +774,10 @@ pub fn combat_system(
         return;
     }
     state.swing = 1.0;
-    let Ok(ptf) = player.get_single() else { return };
-    let ppos = ptf.translation;
+    let ppos = match queries.p0().get_single() {
+        Ok(tf) => tf.translation,
+        Err(_) => return,
+    };
     let yaw = state.yaw;
     let (damage, harvest_pow) = match equip.tool {
         Some(t) => (t.damage(), t.harvest()),
@@ -793,7 +795,7 @@ pub fn combat_system(
     // 1) nearest animal (scan, then single hit)
     let mut target: Option<Entity> = None;
     let mut bd = 2.8f32;
-    for (e, tf, animal) in &animals {
+    for (e, tf, animal) in queries.p1().iter() {
         if animal.dead {
             continue;
         }
@@ -805,7 +807,7 @@ pub fn combat_system(
     }
     if let Some(target_e) = target {
         let mut result: Option<(AnimalKind, bool, f32)> = None;
-        for (e, mut tf, mut animal) in &mut animals {
+        for (e, mut tf, mut animal) in queries.p1().iter_mut() {
             if e != target_e {
                 continue;
             }
@@ -1066,7 +1068,7 @@ pub fn torch_system(
     time: Res<Time>,
     equip: Res<Equipment>,
     player: Query<&Transform, With<PlayerMarker>>,
-    mut lights: Query<(&mut PointLight, &mut Transform), With<TorchLight>>,
+    mut lights: Query<(&mut PointLight, &mut Transform), (With<TorchLight>, Without<PlayerMarker>)>,
 ) {
     let Ok(ptf) = player.get_single() else { return };
     let t = time.elapsed_seconds();

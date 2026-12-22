@@ -102,6 +102,8 @@ fn spawn_animal(commands: &mut Commands, assets: &SharedAssets, kind: AnimalKind
                 circle_a: seed * 6.28,
             },
             Transform::from_translation(pos),
+            Visibility::Visible,
+            GlobalTransform::default(),
         ))
         .id();
     let mut parts: Vec<Entity> = Vec::new();
@@ -199,8 +201,8 @@ pub fn update_animals(
     mut stats: ResMut<Stats>,
     equip: Res<Equipment>,
     mut msg: ResMut<Message>,
-    mut animals: Query<(&mut Animal, &mut Transform)>,
-    mut wings: Query<(&Wing, &mut Transform), Without<Animal>>,
+    mut animals: Query<(&mut Animal, &mut Transform), Without<PlayerMarker>>,
+    mut wings: Query<(&Wing, &mut Transform), (Without<Animal>, Without<PlayerMarker>)>,
 ) {
     // Wing flap runs even on menu for a living backdrop, animal AI pauses off-game.
     let t = time.elapsed_seconds();
