@@ -344,7 +344,9 @@ pub fn setup_world(
             }
         }
     }
-    terrain.compute_smooth_normals();
+    // Low-poly faceted terrain to match the flat-shaded props.
+    terrain.duplicate_vertices();
+    terrain.compute_flat_normals();
     commands.spawn(PbrBundle {
         mesh: meshes.add(terrain),
         material: assets.mats.ground.clone(),

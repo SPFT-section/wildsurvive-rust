@@ -1,6 +1,6 @@
 [package]
 name = "wildsurvive"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "WildSurvive 3D — mobile forest survival game (Rust/Bevy)"
 publish = false

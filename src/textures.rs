@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 use bevy::render::render_asset::RenderAssetUsages;
+use bevy::render::mesh::MeshBuilder;
 use bevy::render::texture::{Image, ImageAddressMode, ImageSampler, ImageSamplerDescriptor};
 
 const GROUND_PNG: &[u8] = include_bytes!("../assets/textures/ground.png");
@@ -101,14 +102,24 @@ pub fn setup_textures(
         orange: plain(&mut materials, Color::srgb(0.95, 0.55, 0.12), 0.7),
         steel: plain(&mut materials, Color::srgb(0.62, 0.65, 0.70), 0.35),
         dark: plain(&mut materials, Color::srgb(0.16, 0.13, 0.11), 0.9),
-        leaf_plain: plain(&mut materials, Color::srgb(0.30, 0.55, 0.24), 0.95),
+        leaf_plain: plain(&mut materials, Color::srgb(0.34, 0.62, 0.26), 0.95),
     };
+    // Low-poly look: low segment counts + flat (faceted) normals on every primitive.
+    fn flat(mut mesh: Mesh) -> Mesh {
+        mesh.duplicate_vertices();
+        mesh.compute_flat_normals();
+        mesh
+    }
+    let mut cylinder_b = Cylinder::new(0.5, 1.0).mesh();
+    cylinder_b.resolution = 8;
+    let mut cone_b = Cone { radius: 0.5, height: 1.0 }.mesh();
+    cone_b.resolution = 7;
     let assets = SharedAssets {
         mats,
-        sphere: meshes.add(Sphere::new(0.5).mesh()),
-        sphere_low: meshes.add(Sphere::new(0.5).mesh().ico(3).unwrap()),
-        cylinder: meshes.add(Cylinder::new(0.5, 1.0).mesh()),
-        cone: meshes.add(Cone { radius: 0.5, height: 1.0 }.mesh()),
+        sphere: meshes.add(flat(Sphere::new(0.5).mesh().ico(2).unwrap())),
+        sphere_low: meshes.add(flat(Sphere::new(0.5).mesh().ico(1).unwrap())),
+        cylinder: meshes.add(flat(cylinder_b.build())),
+        cone: meshes.add(flat(cone_b.build())),
         cuboid: meshes.add(Cuboid::new(1.0, 1.0, 1.0).mesh()),
     };
     commands.insert_resource(assets);
